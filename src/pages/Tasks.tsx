@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { taskService, type Task } from "../api/tasks";
+import type { ReactNode } from "react";
 
 const inputClass =
   "w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-700 focus:ring-1 focus:ring-teal-700";
@@ -39,7 +40,7 @@ const priorityClass: Record<Task["priority"], string> = {
   high: "border-red-200 bg-red-50 text-red-700",
 };
 
-const statusIcon: Record<Task["status"], JSX.Element> = {
+const statusIcon: Record<Task["status"], ReactNode> = {
   todo: <Circle size={16} strokeWidth={1.75} />,
   in_progress: <CircleDot size={16} strokeWidth={1.75} />,
   done: <CheckCircle2 size={16} strokeWidth={1.75} />,
