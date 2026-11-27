@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -24,7 +24,7 @@ export const Login: React.FC = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-    const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setLoading(true);
@@ -39,7 +39,6 @@ export const Login: React.FC = () => {
       if (typeof backendDetail === "string") {
         detail = backendDetail;
       } else if (Array.isArray(backendDetail)) {
-        // Se o FastAPI retornar erros de validação do Pydantic (422)
         detail = backendDetail.map((item: any) => item.msg).join(", ");
       }
 
@@ -111,7 +110,9 @@ export const Login: React.FC = () => {
             )}
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-zinc-300">E-mail corporativo</label>
+              <label className="text-xs font-medium text-zinc-300">
+                E-mail corporativo
+              </label>
               <Input
                 type="email"
                 placeholder="nome@empresa.com"
@@ -124,7 +125,9 @@ export const Login: React.FC = () => {
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-medium text-zinc-300">Senha de acesso</label>
+                <label className="text-xs font-medium text-zinc-300">
+                  Senha de acesso
+                </label>
               </div>
               <div className="relative">
                 <Input
@@ -140,7 +143,11 @@ export const Login: React.FC = () => {
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
                 </button>
               </div>
             </div>
@@ -163,6 +170,16 @@ export const Login: React.FC = () => {
               )}
             </Button>
           </form>
+
+          <p className="mt-6 text-center text-sm text-zinc-400">
+            Não tem uma conta?{" "}
+            <Link
+              to="/register"
+              className="text-zinc-100 font-medium hover:text-zinc-300 transition-colors"
+            >
+              Criar conta
+            </Link>
+          </p>
         </div>
 
         <div className="pt-6 border-t border-zinc-900 flex items-center justify-between text-xs text-zinc-500">
@@ -199,7 +216,9 @@ export const Login: React.FC = () => {
                 <ShieldCheck className="h-4 w-4" />
               </div>
               <div className="space-y-0.5">
-                <h3 className="text-xs font-semibold text-zinc-200">Isolamento Multi-Tenant & RBAC</h3>
+                <h3 className="text-xs font-semibold text-zinc-200">
+                  Isolamento Multi-Tenant & RBAC
+                </h3>
                 <p className="text-xs text-zinc-400">
                   Organizações e permissões validadas no nível do banco e das rotas.
                 </p>
@@ -211,7 +230,9 @@ export const Login: React.FC = () => {
                 <Zap className="h-4 w-4" />
               </div>
               <div className="space-y-0.5">
-                <h3 className="text-xs font-semibold text-zinc-200">Workers Assíncronos com Celery & Redis</h3>
+                <h3 className="text-xs font-semibold text-zinc-200">
+                  Workers Assíncronos com Celery & Redis
+                </h3>
                 <p className="text-xs text-zinc-400">
                   Registro de auditoria e tarefas pesadas executados fora do ciclo de requisição HTTP.
                 </p>
@@ -223,7 +244,9 @@ export const Login: React.FC = () => {
                 <Server className="h-4 w-4" />
               </div>
               <div className="space-y-0.5">
-                <h3 className="text-xs font-semibold text-zinc-200">Suíte de Testes Automatizada com Pytest</h3>
+                <h3 className="text-xs font-semibold text-zinc-200">
+                  Suíte de Testes Automatizada com Pytest
+                </h3>
                 <p className="text-xs text-zinc-400">
                   Garantia de que operações não autorizadas recebem 403 e não disparam auditoria.
                 </p>
