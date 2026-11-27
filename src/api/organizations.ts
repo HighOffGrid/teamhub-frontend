@@ -28,15 +28,15 @@ export const organizationService = {
   },
 
   async update(
-  id: string,
-  payload: { name?: string; description?: string | null }
-): Promise<Organization> {
-  const response = await api.patch<Organization>(
-    `/api/v1/organizations/${id}`,
-    payload
-  );
-  return response.data;
-},
+    id: string,
+    payload: { name?: string; description?: string | null }
+  ): Promise<Organization> {
+    const response = await api.patch<Organization>(
+      `/api/v1/organizations/${id}`,
+      payload
+    );
+    return response.data;
+  },
 
   async remove(id: string): Promise<void> {
     await api.delete(`/api/v1/organizations/${id}`);
