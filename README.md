@@ -1,75 +1,148 @@
-# React + TypeScript + Vite
+# TeamHub Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interface web do TeamHub, uma plataforma para gestão colaborativa de equipes, organizações, projetos e tarefas.
 
-Currently, two official plugins are available:
+O frontend consome a API do TeamHub SaaS, construída em FastAPI, e oferece autenticação de usuários e gestão de tarefas em uma interface moderna e responsiva.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Demonstração online
 
-## React Compiler
+- **Frontend:** https://teamhub-frontend-pi.vercel.app
+- **API:** https://teamhub-saas.onrender.com
+- **Documentação da API:** https://teamhub-saas.onrender.com/docs
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+> A aplicação está hospedada em serviços gratuitos. A primeira requisição após um período de inatividade pode levar alguns segundos, pois a instância do Render precisa ser iniciada.
 
-## Expanding the ESLint configuration
+## Stack
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+| Categoria | Tecnologias |
+|---|---|
+| Linguagem | TypeScript |
+| Framework | React |
+| Build tool | Vite |
+| Estilização | Tailwind CSS |
+| Componentes | Shadcn UI |
+| Hospedagem | Vercel |
+| CI/CD | GitHub Actions |
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Funcionalidades
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- Cadastro de usuários.
+- Login com autenticação JWT.
+- Proteção de rotas autenticadas.
+- Criação e visualização de tarefas.
+- Integração com a API do TeamHub SaaS.
+- Interface responsiva construída com React, Tailwind CSS e Shadcn UI.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Estrutura do projeto
 
+```text
+src/
+├── components/
+├── lib/
+├── pages/
+├── routes/
+└── main.tsx
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+A estrutura pode variar conforme a organização atual do repositório. O objetivo é separar componentes de interface, páginas, configuração de rotas e integração com a API.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Como executar localmente
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### Pré-requisitos
 
+- Node.js 18 ou superior.
+- npm, pnpm ou yarn.
+- Backend do TeamHub em execução localmente ou acessível pela internet.
+
+### 1. Clonar o repositório
+
+```bash
+git clone [https://github.com/HighOffGrid/TeamHub-FrontEnd.git](https://github.com/HighOffGrid/TeamHub-FrontEnd.git)
+cd TeamHub-FrontEnd
 ```
+
+### 2. Instalar dependências
+
+```bash
+npm install
+```
+
+### 3. Configurar variáveis de ambiente
+
+Crie um arquivo `.env` na raiz do projeto:
+
+```env
+VITE_API_URL=http://127.0.0.1:8000
+```
+
+Para usar a API em produção:
+
+```env
+VITE_API_URL=[https://teamhub-saas.onrender.com](https://teamhub-saas.onrender.com)
+```
+
+O arquivo `.env` deve permanecer apenas na sua máquina e não deve ser enviado para o GitHub.
+
+### 4. Iniciar o servidor de desenvolvimento
+
+```bash
+npm run dev
+```
+
+A aplicação estará disponível em:
+
+```text
+http://localhost:5173
+```
+
+### 5. Build de produção
+
+```bash
+npm run build
+```
+
+Para visualizar o build localmente:
+
+```bash
+npm run preview
+```
+
+## Integração com a API
+
+O frontend se comunica com o backend do TeamHub por requisições HTTP.
+
+As rotas utilizadas incluem:
+
+```http
+POST /api/v1/auth/register
+POST /api/v1/auth/login
+GET /api/v1/tasks
+POST /api/v1/tasks
+```
+
+Para rotas protegidas, o token JWT é enviado no cabeçalho:
+
+```http
+Authorization: Bearer <jwt>
+```
+
+## Deploy
+
+O frontend é publicado automaticamente na Vercel a partir da branch `main`.
+
+Ao realizar um push para `main`, a Vercel executa o processo de build e publica a nova versão da aplicação.
+
+## Segurança
+
+- Senhas e tokens não são armazenados em repositório.
+- Variáveis sensíveis são configuradas por variáveis de ambiente.
+- O backend valida e protege os endpoints utilizados pelo frontend.
+- O CORS do backend é configurado para aceitar apenas origens autorizadas.
+
+## Próximos passos
+
+- Adicionar edição e exclusão de tarefas.
+- Implementar filtros por status, projeto e data de entrega.
+- Criar telas de organizações, memberships e projetos.
+- Melhorar tratamento global de erros e estados de carregamento.
+- Adicionar testes de interface com Vitest e React Testing Library.
