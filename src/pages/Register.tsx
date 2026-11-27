@@ -11,7 +11,6 @@ import {
   EyeOff,
   ArrowRight,
   Loader2,
-  CheckCircle2,
   UserPlus,
 } from "lucide-react";
 
