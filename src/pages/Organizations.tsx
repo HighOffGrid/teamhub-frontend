@@ -1,0 +1,282 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Building2, FolderKanban, Pencil, Trash2, Users } from "lucide-react";
+import { AppLayout } from "../components/layout/AppLayout";
+import { organizationService, type Organization } from "../api/organizations";
+
+const inputClass =
+  "w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-700 focus:ring-1 focus:ring-teal-700";
+
+const actionLinkClass =
+  "inline-flex items-center gap-1.5 rounded-md border border-stone-300 px-3 py-1.5 text-stone-700 transition hover:bg-stone-50";
+
+export default function Organizations() {
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+
+  const loadOrganizations = async () => {
+    try {
+      setIsLoading(true);
+      const data = await organizationService.list();
+      setOrganizations(data);
+    } catch {
+      setErrorMsg("Não foi possível carregar as organizações.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadOrganizations();
+  }, []);
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setErrorMsg(null);
+    setIsSaving(true);
+
+    try {
+      await organizationService.create({
+        name,
+        description: description || null,
+      });
+      setName("");
+      setDescription("");
+      await loadOrganizations();
+    } catch {
+      setErrorMsg("Não foi possível criar a organização.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const startEditing = (organization: Organization) => {
+    setEditingId(organization.id);
+    setEditName(organization.name);
+    setEditDescription(organization.description ?? "");
+  };
+
+  const cancelEditing = () => {
+    setEditingId(null);
+    setEditName("");
+    setEditDescription("");
+  };
+
+  const handleUpdate = async (organizationId: string) => {
+    setErrorMsg(null);
+    setIsSaving(true);
+
+    try {
+      await organizationService.update(organizationId, {
+        name: editName,
+        description: editDescription || null,
+      });
+      setEditingId(null);
+      await loadOrganizations();
+    } catch {
+      setErrorMsg("Não foi possível atualizar a organização.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDelete = async (organizationId: string) => {
+    const confirmed = window.confirm(
+      "Tem certeza que deseja excluir esta organização? Esta ação não pode ser desfeita."
+    );
+    if (!confirmed) return;
+
+    setErrorMsg(null);
+    setIsSaving(true);
+
+    try {
+      await organizationService.remove(organizationId);
+      await loadOrganizations();
+    } catch {
+      setErrorMsg("Não foi possível excluir a organização.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <AppLayout>
+      <header className="mb-8">
+        <h1 className="text-2xl font-semibold tracking-tight">Organizações</h1>
+        <p className="mt-1 text-sm text-stone-500">
+          Cada organização tem seus próprios projetos, tarefas e membros.
+        </p>
+      </header>
+
+      {errorMsg && (
+        <p className="mb-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {errorMsg}
+        </p>
+      )}
+
+      <section className="mb-8 rounded-md border border-stone-300 bg-white">
+        <div className="border-b border-stone-200 px-5 py-3">
+          <h2 className="text-sm font-semibold">Nova organização</h2>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4 px-5 py-4">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-stone-600">
+              Nome
+            </label>
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              required
+              className={inputClass}
+              placeholder="Ex.: Equipe de Produto"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-stone-600">
+              Descrição <span className="text-stone-400">(opcional)</span>
+            </label>
+            <textarea
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              rows={2}
+              className={inputClass}
+              placeholder="Para que serve esta organização?"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={isSaving}
+            className="rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-teal-800 disabled:opacity-60"
+          >
+            {isSaving ? "Criando..." : "Criar organização"}
+          </button>
+        </form>
+      </section>
+
+      <section className="rounded-md border border-stone-300 bg-white">
+        <div className="border-b border-stone-200 px-5 py-3">
+          <h2 className="text-sm font-semibold">
+            Suas organizações{" "}
+            <span className="font-normal text-stone-500">
+              ({organizations.length})
+            </span>
+          </h2>
+        </div>
+
+        {isLoading ? (
+          <p className="px-5 py-4 text-sm text-stone-500">Carregando...</p>
+        ) : organizations.length === 0 ? (
+          <p className="px-5 py-4 text-sm text-stone-500">
+            Você ainda não tem organizações. Crie a primeira acima.
+          </p>
+        ) : (
+          <ul className="divide-y divide-stone-200">
+            {organizations.map((organization) => (
+              <li key={organization.id} className="px-5 py-4">
+                {editingId === organization.id ? (
+                  <div className="space-y-3">
+                    <input
+                      value={editName}
+                      onChange={(event) => setEditName(event.target.value)}
+                      className={inputClass}
+                    />
+                    <textarea
+                      value={editDescription}
+                      onChange={(event) =>
+                        setEditDescription(event.target.value)
+                      }
+                      rows={2}
+                      className={inputClass}
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => handleUpdate(organization.id)}
+                        disabled={isSaving}
+                        className="rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-teal-800 disabled:opacity-60"
+                      >
+                        {isSaving ? "Salvando..." : "Salvar"}
+                      </button>
+                      <button
+                        onClick={cancelEditing}
+                        className="rounded-md border border-stone-300 px-4 py-2 text-sm text-stone-700 transition hover:bg-stone-50"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-teal-50 text-teal-700">
+                        <Building2 size={18} strokeWidth={1.75} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-medium">{organization.name}</p>
+                        {organization.description && (
+                          <p className="mt-0.5 text-sm text-stone-500">
+                            {organization.description}
+                          </p>
+                        )}
+                        <p className="mt-1 text-xs text-stone-400">
+                          Criada em{" "}
+                          {new Date(organization.created_at).toLocaleDateString(
+                            "pt-BR"
+                          )}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 text-sm">
+                      <Link
+                        to={`/projects?organization_id=${organization.id}`}
+                        className={actionLinkClass}
+                      >
+                        <FolderKanban size={15} strokeWidth={1.75} />
+                        Projetos
+                      </Link>
+                      <Link
+                        to={`/members?organization_id=${organization.id}`}
+                        className={actionLinkClass}
+                      >
+                        <Users size={15} strokeWidth={1.75} />
+                        Membros
+                      </Link>
+                      <button
+                        onClick={() => startEditing(organization)}
+                        title="Editar"
+                        aria-label="Editar organização"
+                        className="rounded-md p-2 text-stone-500 transition hover:bg-stone-100 hover:text-stone-900"
+                      >
+                        <Pencil size={16} strokeWidth={1.75} />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(organization.id)}
+                        disabled={isSaving}
+                        title="Excluir"
+                        aria-label="Excluir organização"
+                        className="rounded-md p-2 text-stone-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-60"
+                      >
+                        <Trash2 size={16} strokeWidth={1.75} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </AppLayout>
+  );
+}

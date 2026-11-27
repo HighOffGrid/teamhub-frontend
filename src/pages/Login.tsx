@@ -1,0 +1,242 @@
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
+import {
+  ShieldCheck,
+  Zap,
+  Server,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  Loader2,
+  CheckCircle2,
+} from "lucide-react";
+
+export const Login: React.FC = () => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
+    const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    setLoading(true);
+
+    try {
+      await login(email, password);
+      navigate("/dashboard");
+    } catch (err: any) {
+      let detail = "Credenciais inválidas. Verifique seu e-mail e senha.";
+      const backendDetail = err.response?.data?.detail;
+
+      if (typeof backendDetail === "string") {
+        detail = backendDetail;
+      } else if (Array.isArray(backendDetail)) {
+        // Se o FastAPI retornar erros de validação do Pydantic (422)
+        detail = backendDetail.map((item: any) => item.msg).join(", ");
+      }
+
+      setErrorMsg(detail);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fillDemoCredentials = () => {
+    setEmail("teste67@example.com");
+    setPassword("SuaSenha123!");
+    setErrorMsg(null);
+  };
+
+  return (
+    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 bg-zinc-950 text-zinc-100 font-sans selection:bg-zinc-800">
+      <div className="flex flex-col justify-between p-8 sm:p-12 lg:p-16 max-w-xl mx-auto w-full">
+        <div className="flex items-center gap-2.5">
+          <div className="h-9 w-9 rounded-lg bg-zinc-100 text-zinc-950 flex items-center justify-center font-bold font-mono text-base shadow-sm">
+            TH
+          </div>
+          <div className="flex flex-col">
+            <span className="font-semibold text-lg tracking-tight text-zinc-100">
+              TeamHub SaaS
+            </span>
+            <span className="text-[11px] font-mono uppercase text-zinc-500 tracking-wider">
+              Control Plane v1.0
+            </span>
+          </div>
+        </div>
+
+        <div className="py-8">
+          <div className="space-y-2 mb-8">
+            <h1 className="text-3xl font-bold tracking-tight text-zinc-50">
+              Acesse sua conta
+            </h1>
+            <p className="text-sm text-zinc-400">
+              Entre com suas credenciais para gerenciar projetos, equipes e auditoria.
+            </p>
+          </div>
+
+          <div className="mb-6 p-3.5 rounded-lg border border-zinc-800 bg-zinc-900/60 flex items-center justify-between">
+            <div className="space-y-0.5">
+              <p className="text-xs font-medium text-zinc-200 flex items-center gap-1.5">
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                Acesso Recrutador / Avaliador
+              </p>
+              <p className="text-[11px] text-zinc-400">
+                Preencha credenciais pré-configuradas em um clique.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={fillDemoCredentials}
+              className="text-xs border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 h-8"
+            >
+              Preencher Demo
+            </Button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {errorMsg && (
+              <div className="p-3 text-xs rounded-md bg-red-950/40 border border-red-900 text-red-300">
+                {errorMsg}
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-zinc-300">E-mail corporativo</label>
+              <Input
+                type="email"
+                placeholder="nome@empresa.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                className="bg-zinc-900/80 border-zinc-800 text-zinc-100 placeholder:text-zinc-600 focus-visible:ring-1 focus-visible:ring-zinc-400 h-11"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-medium text-zinc-300">Senha de acesso</label>
+              </div>
+              <div className="relative">
+                <Input
+                  type={showPassword ? "text" : "password"}
+                  placeholder="••••••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="bg-zinc-900/80 border-zinc-800 text-zinc-100 placeholder:text-zinc-600 focus-visible:ring-1 focus-visible:ring-zinc-400 h-11 pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            <Button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-zinc-100 hover:bg-zinc-200 text-zinc-950 font-medium h-11 transition-all mt-2 flex items-center justify-center gap-2"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Autenticando na API...
+                </>
+              ) : (
+                <>
+                  Entrar no Workspace
+                  <ArrowRight className="h-4 w-4" />
+                </>
+              )}
+            </Button>
+          </form>
+        </div>
+
+        <div className="pt-6 border-t border-zinc-900 flex items-center justify-between text-xs text-zinc-500">
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span>FastAPI Backend Online</span>
+          </div>
+          <span className="font-mono">JWT · Multi-tenant</span>
+        </div>
+      </div>
+
+      <div className="hidden lg:flex flex-col justify-between p-12 bg-zinc-900/40 border-l border-zinc-900 relative overflow-hidden">
+        <div className="absolute top-1/4 -right-24 w-96 h-96 bg-zinc-800/30 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="relative z-10 flex justify-end">
+          <span className="px-3 py-1 rounded-full text-[11px] font-mono font-medium border border-zinc-800 bg-zinc-900 text-zinc-400">
+            Arquitetura Backend Confiável
+          </span>
+        </div>
+
+        <div className="relative z-10 max-w-md space-y-6">
+          <div className="space-y-2">
+            <h2 className="text-2xl font-bold tracking-tight text-zinc-100">
+              Plataforma Multi-Tenant com Foco em Resiliência
+            </h2>
+            <p className="text-sm text-zinc-400 leading-relaxed">
+              Desenvolvido com isolamento estrito de dados entre organizações, processamento assíncrono em segundo plano e cobertura automatizada de testes.
+            </p>
+          </div>
+
+          <div className="space-y-3 pt-2">
+            <div className="p-3.5 rounded-lg border border-zinc-800/80 bg-zinc-900/60 flex items-start gap-3">
+              <div className="p-2 rounded-md bg-zinc-800 text-zinc-200 mt-0.5">
+                <ShieldCheck className="h-4 w-4" />
+              </div>
+              <div className="space-y-0.5">
+                <h3 className="text-xs font-semibold text-zinc-200">Isolamento Multi-Tenant & RBAC</h3>
+                <p className="text-xs text-zinc-400">
+                  Organizações e permissões validadas no nível do banco e das rotas.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-lg border border-zinc-800/80 bg-zinc-900/60 flex items-start gap-3">
+              <div className="p-2 rounded-md bg-zinc-800 text-zinc-200 mt-0.5">
+                <Zap className="h-4 w-4" />
+              </div>
+              <div className="space-y-0.5">
+                <h3 className="text-xs font-semibold text-zinc-200">Workers Assíncronos com Celery & Redis</h3>
+                <p className="text-xs text-zinc-400">
+                  Registro de auditoria e tarefas pesadas executados fora do ciclo de requisição HTTP.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-lg border border-zinc-800/80 bg-zinc-900/60 flex items-start gap-3">
+              <div className="p-2 rounded-md bg-zinc-800 text-zinc-200 mt-0.5">
+                <Server className="h-4 w-4" />
+              </div>
+              <div className="space-y-0.5">
+                <h3 className="text-xs font-semibold text-zinc-200">Suíte de Testes Automatizada com Pytest</h3>
+                <p className="text-xs text-zinc-400">
+                  Garantia de que operações não autorizadas recebem 403 e não disparam auditoria.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative z-10 flex items-center justify-between text-xs text-zinc-500 font-mono">
+          <span>FastAPI · PostgreSQL · Celery · Redis</span>
+          <span>Docker Ready</span>
+        </div>
+      </div>
+    </div>
+  );
+};
