@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { authService,type UserMe} from "../api/auth";
+import { authService, type UserMe } from "../api/auth";
 
 interface AuthContextType {
   user: UserMe | null;
@@ -7,14 +7,18 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
   const [user, setUser] = useState<UserMe | null>(null);
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem("access_token"));
+  const [token, setToken] = useState<string | null>(() =>
+    localStorage.getItem("access_token")
+  );
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
@@ -25,26 +29,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUser(userData);
         } catch (error) {
           console.error("Falha ao recuperar dados da sessão:", error);
-          logout();
         }
       }
+
       setIsLoading(false);
     }
+
     loadUser();
   }, [token]);
 
   const login = async (email: string, password: string) => {
     const data = await authService.login({ email, password });
+
     localStorage.setItem("access_token", data.access_token);
+    localStorage.setItem("refresh_token", data.refresh_token);
+
     setToken(data.access_token);
 
-    // Carrega os dados do usuário autenticado logo após o login
     const me = await authService.getMe();
     setUser(me);
   };
 
-  const logout = () => {
+  const logout = async () => {
+    const refreshToken = localStorage.getItem("refresh_token");
+
+    if (refreshToken) {
+      try {
+        await authService.logout(refreshToken);
+      } catch (error) {
+        console.error("Falha ao revogar refresh token:", error);
+      }
+    }
+
     localStorage.removeItem("access_token");
+    localStorage.removeItem("refresh_token");
+
     setToken(null);
     setUser(null);
   };
@@ -67,8 +86,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
+
   if (!context) {
     throw new Error("useAuth deve ser utilizado dentro de um AuthProvider");
   }
+
   return context;
 };
