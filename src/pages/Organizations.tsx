@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Building2, FolderKanban, Pencil, Trash2, Users } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { organizationService, type Organization } from "../api/organizations";
+import { useApiData } from "../hooks/useApiData";
 
 const inputClass =
   "w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-700 focus:ring-1 focus:ring-teal-700";
@@ -11,32 +12,21 @@ const actionLinkClass =
   "inline-flex items-center gap-1.5 rounded-md border border-stone-300 px-3 py-1.5 text-stone-700 transition hover:bg-stone-50";
 
 export default function Organizations() {
-  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const {
+    data: organizations,
+    isLoading,
+    error: loadError,
+    refetch,
+  } = useApiData<Organization[]>(() => organizationService.list(), []);
+
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [editDescription, setEditDescription] = useState("");
-
-  const loadOrganizations = async () => {
-    try {
-      setIsLoading(true);
-      const data = await organizationService.list();
-      setOrganizations(data);
-    } catch {
-      setErrorMsg("Não foi possível carregar as organizações.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadOrganizations();
-  }, []);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -50,7 +40,7 @@ export default function Organizations() {
       });
       setName("");
       setDescription("");
-      await loadOrganizations();
+      refetch();
     } catch {
       setErrorMsg("Não foi possível criar a organização.");
     } finally {
@@ -80,7 +70,7 @@ export default function Organizations() {
         description: editDescription || null,
       });
       setEditingId(null);
-      await loadOrganizations();
+      refetch();
     } catch {
       setErrorMsg("Não foi possível atualizar a organização.");
     } finally {
@@ -99,13 +89,15 @@ export default function Organizations() {
 
     try {
       await organizationService.remove(organizationId);
-      await loadOrganizations();
+      refetch();
     } catch {
       setErrorMsg("Não foi possível excluir a organização.");
     } finally {
       setIsSaving(false);
     }
   };
+
+  const displayError = errorMsg ?? loadError;
 
   return (
     <AppLayout>
@@ -116,9 +108,9 @@ export default function Organizations() {
         </p>
       </header>
 
-      {errorMsg && (
+      {displayError && (
         <p className="mb-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {errorMsg}
+          {displayError}
         </p>
       )}
 
@@ -169,14 +161,14 @@ export default function Organizations() {
           <h2 className="text-sm font-semibold">
             Suas organizações{" "}
             <span className="font-normal text-stone-500">
-              ({organizations.length})
+              ({organizations?.length ?? 0})
             </span>
           </h2>
         </div>
 
         {isLoading ? (
           <p className="px-5 py-4 text-sm text-stone-500">Carregando...</p>
-        ) : organizations.length === 0 ? (
+        ) : !organizations || organizations.length === 0 ? (
           <p className="px-5 py-4 text-sm text-stone-500">
             Você ainda não tem organizações. Crie a primeira acima.
           </p>

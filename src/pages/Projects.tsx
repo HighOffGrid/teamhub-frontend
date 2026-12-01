@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { projectService, type Project } from "../api/projects";
+import { useApiData } from "../hooks/useApiData";
 
 const inputClass =
   "w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-700 focus:ring-1 focus:ring-teal-700";
@@ -27,37 +28,24 @@ export default function Projects() {
   const [searchParams] = useSearchParams();
   const organizationId = searchParams.get("organization_id") ?? "";
 
-  const [projects, setProjects] = useState<Project[]>([]);
+  const {
+    data: projects,
+    isLoading,
+    error: loadError,
+    refetch,
+  } = useApiData<Project[]>(
+    () => projectService.listByOrganization(organizationId),
+    [organizationId]
+  );
+
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [editDescription, setEditDescription] = useState("");
-
-  const loadProjects = async () => {
-    if (!organizationId) {
-      setIsLoading(false);
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-      const data = await projectService.listByOrganization(organizationId);
-      setProjects(data);
-    } catch {
-      setErrorMsg("Não foi possível carregar os projetos.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadProjects();
-  }, [organizationId]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -71,7 +59,7 @@ export default function Projects() {
       });
       setName("");
       setDescription("");
-      await loadProjects();
+      refetch();
     } catch {
       setErrorMsg("Não foi possível criar o projeto.");
     } finally {
@@ -101,7 +89,7 @@ export default function Projects() {
         description: editDescription || null,
       });
       setEditingId(null);
-      await loadProjects();
+      refetch();
     } catch {
       setErrorMsg("Não foi possível atualizar o projeto.");
     } finally {
@@ -120,13 +108,15 @@ export default function Projects() {
 
     try {
       await projectService.remove(projectId);
-      await loadProjects();
+      refetch();
     } catch {
       setErrorMsg("Não foi possível excluir o projeto.");
     } finally {
       setIsSaving(false);
     }
   };
+
+  const displayError = errorMsg ?? loadError;
 
   return (
     <AppLayout>
@@ -147,9 +137,9 @@ export default function Projects() {
         </Link>
       </header>
 
-      {errorMsg && (
+      {displayError && (
         <p className="mb-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {errorMsg}
+          {displayError}
         </p>
       )}
 
@@ -217,14 +207,14 @@ export default function Projects() {
               <h2 className="text-sm font-semibold">
                 Projetos da organização{" "}
                 <span className="font-normal text-stone-500">
-                  ({projects.length})
+                  ({projects?.length ?? 0})
                 </span>
               </h2>
             </div>
 
             {isLoading ? (
               <p className="px-5 py-4 text-sm text-stone-500">Carregando...</p>
-            ) : projects.length === 0 ? (
+            ) : !projects || projects.length === 0 ? (
               <p className="px-5 py-4 text-sm text-stone-500">
                 Nenhum projeto criado ainda.
               </p>

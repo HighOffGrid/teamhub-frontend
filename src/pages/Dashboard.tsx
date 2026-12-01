@@ -1,17 +1,9 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AppLayout } from "../components/layout/AppLayout";
 import { useAuth } from "../hooks/useAuth";
-import { organizationService, type Organization } from "../api/organizations";
-import { projectService, type Project } from "../api/projects";
-import { taskService, type Task } from "../api/tasks";
-import { membershipService, type Membership } from "../api/memberships";
+import { useDashboardData } from "../hooks/useDashboardData";
+import type { Project } from "../api/projects";
 import { Building2, FolderKanban, ListChecks, Users } from "lucide-react";
-
-interface OrgTeam {
-  organization: Organization;
-  members: Membership[];
-}
 
 const roleLabel: Record<string, string> = {
   owner: "Proprietário",
@@ -29,55 +21,14 @@ const taskStatusLabel: Record<string, string> = {
 export default function Dashboard() {
   const { user } = useAuth();
 
-  const [organizations, setOrganizations] = useState<Organization[]>([]);
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [teams, setTeams] = useState<OrgTeam[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  const loadDashboardData = async () => {
-    try {
-      setIsLoading(true);
-      setErrorMsg(null);
-
-      const organizationsData = await organizationService.list();
-      setOrganizations(organizationsData);
-
-      const [projectsByOrg, teamsData] = await Promise.all([
-        Promise.all(
-          organizationsData.map((org) =>
-            projectService.listByOrganization(org.id)
-          )
-        ),
-        Promise.all(
-          organizationsData.map(async (organization) => ({
-            organization,
-            members: await membershipService
-              .listByOrganization(organization.id)
-              .catch(() => [] as Membership[]),
-          }))
-        ),
-      ]);
-
-      const projectsData = projectsByOrg.flat();
-      setProjects(projectsData);
-      setTeams(teamsData);
-
-      const tasksByProject = await Promise.all(
-        projectsData.map((project) => taskService.listByProject(project.id))
-      );
-      setTasks(tasksByProject.flat());
-    } catch {
-      setErrorMsg("Não foi possível carregar os dados do painel.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadDashboardData();
-  }, []);
+  const {
+    organizations,
+    projects,
+    tasks,
+    teams,
+    isLoading,
+    errorMsg,
+  } = useDashboardData();
 
   const todo = tasks.filter((t) => t.status === "todo").length;
   const inProgress = tasks.filter((t) => t.status === "in_progress").length;
@@ -89,7 +40,9 @@ export default function Dashboard() {
     teams.flatMap((team) => team.members.map((m) => m.user_id))
   ).size;
 
-  const projectsById = Object.fromEntries(projects.map((p) => [p.id, p]));
+  const projectsById = Object.fromEntries(
+    projects.map((p) => [p.id, p])
+  ) as Record<string, Project>;
 
   const byNewest = <T extends { created_at: string }>(items: T[]) =>
     [...items].sort(
@@ -140,7 +93,11 @@ export default function Dashboard() {
                     {stat.value}
                   </p>
                 </div>
-                <stat.icon size={18} strokeWidth={1.75} className="mt-0.5 text-stone-400" />
+                <stat.icon
+                  size={18}
+                  strokeWidth={1.75}
+                  className="mt-0.5 text-stone-400"
+                />
               </div>
             ))}
           </section>
@@ -204,7 +161,9 @@ export default function Dashboard() {
                         >
                           <span className="font-medium">{project.name}</span>
                           <span className="text-xs text-stone-500">
-                            {project.status === "active" ? "Ativo" : "Arquivado"}
+                            {project.status === "active"
+                              ? "Ativo"
+                              : "Arquivado"}
                           </span>
                         </Link>
                       </li>
@@ -229,8 +188,9 @@ export default function Dashboard() {
                       return (
                         <li key={task.id}>
                           <Link
-                            to={`/tasks?project_id=${task.project_id}&organization_id=${project?.organization_id ?? ""
-                              }`}
+                            to={`/tasks?project_id=${task.project_id}&organization_id=${
+                              project?.organization_id ?? ""
+                            }`}
                             className="flex items-center justify-between gap-4 px-5 py-3 text-sm transition hover:bg-stone-50"
                           >
                             <span className="min-w-0">
