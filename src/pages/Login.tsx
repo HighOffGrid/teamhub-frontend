@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../hooks/useAuth";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import {
@@ -13,6 +13,8 @@ import {
   Loader2,
   CheckCircle2,
 } from "lucide-react";
+import { getErrorMessage } from "../lib/errors";
+
 
 export const Login: React.FC = () => {
   const [email, setEmail] = useState("");
@@ -25,28 +27,24 @@ export const Login: React.FC = () => {
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-    setLoading(true);
+  e.preventDefault();
+  setErrorMsg(null);
+  setLoading(true);
 
-    try {
-      await login(email, password);
-      navigate("/dashboard");
-    } catch (err: any) {
-      let detail = "Credenciais inválidas. Verifique seu e-mail e senha.";
-      const backendDetail = err.response?.data?.detail;
-
-      if (typeof backendDetail === "string") {
-        detail = backendDetail;
-      } else if (Array.isArray(backendDetail)) {
-        detail = backendDetail.map((item: any) => item.msg).join(", ");
-      }
-
-      setErrorMsg(detail);
-    } finally {
-      setLoading(false);
-    }
-  };
+  try {
+    await login(email, password);
+    navigate("/dashboard");
+  } catch (err) {
+    setErrorMsg(
+      getErrorMessage(
+        err,
+        "Credenciais inválidas. Verifique seu e-mail e senha."
+      )
+    );
+  } finally {
+    setLoading(false);
+  }
+};
 
   const fillDemoCredentials = () => {
     setEmail("teste67@example.com");

@@ -1,17 +1,7 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { authService, type UserMe } from "../api/auth";
 import { api } from "../api/client";
-
-interface AuthContextType {
-  user: UserMe | null;
-  token: string | null;
-  isAuthenticated: boolean;
-  isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  logout: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+import { AuthContext } from "./auth-context";
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -23,40 +13,57 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
-  async function loadUser() {
-    let currentToken = localStorage.getItem("access_token");
-    const refreshToken = localStorage.getItem("refresh_token");
+    let cancelled = false;
 
-    if (!currentToken && refreshToken) {
-      try {
-        const { data } = await api.post("/api/v1/auth/refresh", {
-          refresh_token: refreshToken,
-        });
-        localStorage.setItem("access_token", data.access_token);
-        localStorage.setItem("refresh_token", data.refresh_token);
-        currentToken = data.access_token;
-        setToken(data.access_token);
-      } catch {
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("refresh_token");
-        setToken(null);
+    async function loadUser() {
+      let currentToken = localStorage.getItem("access_token");
+      const refreshToken = localStorage.getItem("refresh_token");
+
+      if (!currentToken && refreshToken) {
+        try {
+          const { data } = await api.post("/api/v1/auth/refresh", {
+            refresh_token: refreshToken,
+          });
+          localStorage.setItem("access_token", data.access_token);
+          localStorage.setItem("refresh_token", data.refresh_token);
+          currentToken = data.access_token;
+
+          if (!cancelled) {
+            setToken(data.access_token);
+          }
+        } catch {
+          localStorage.removeItem("access_token");
+          localStorage.removeItem("refresh_token");
+
+          if (!cancelled) {
+            setToken(null);
+          }
+        }
+      }
+
+      if (currentToken) {
+        try {
+          const userData = await authService.getMe();
+
+          if (!cancelled) {
+            setUser(userData);
+          }
+        } catch (error) {
+          console.error("Falha ao recuperar dados da sessão:", error);
+        }
+      }
+
+      if (!cancelled) {
+        setIsLoading(false);
       }
     }
 
-    if (currentToken) {
-      try {
-        const userData = await authService.getMe();
-        setUser(userData);
-      } catch (error) {
-        console.error("Falha ao recuperar dados da sessão:", error);
-      }
-    }
+    loadUser();
 
-    setIsLoading(false);
-  }
-
-  loadUser();
-}, []);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const login = async (email: string, password: string) => {
     const data = await authService.login({ email, password });
@@ -102,14 +109,4 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       {children}
     </AuthContext.Provider>
   );
-};
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error("useAuth deve ser utilizado dentro de um AuthProvider");
-  }
-
-  return context;
 };

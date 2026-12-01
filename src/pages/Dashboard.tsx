@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AppLayout } from "../components/layout/AppLayout";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../hooks/useAuth";
 import { organizationService, type Organization } from "../api/organizations";
 import { projectService, type Project } from "../api/projects";
 import { taskService, type Task } from "../api/tasks";

@@ -13,6 +13,7 @@ import {
   Loader2,
   UserPlus,
 } from "lucide-react";
+import { getErrorMessage } from "../lib/errors";
 
 export const Register: React.FC = () => {
   const navigate = useNavigate();
@@ -29,43 +30,35 @@ export const Register: React.FC = () => {
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setErrorMsg(null);
+  event.preventDefault();
+  setErrorMsg(null);
 
-    if (password !== confirmPassword) {
-      setErrorMsg("As senhas não coincidem.");
-      return;
-    }
+  if (password !== confirmPassword) {
+    setErrorMsg("As senhas não coincidem.");
+    return;
+  }
 
-    setLoading(true);
+  setLoading(true);
 
-    try {
-      await api.post("/api/v1/auth/register", {
-        name,
-        email,
-        password,
-      });
+  try {
+    await api.post("/api/v1/auth/register", {
+      name,
+      email,
+      password,
+    });
 
-      navigate("/login");
-    } catch (error: any) {
-      let detail =
-        "Não foi possível criar a conta. Verifique os dados informados.";
-
-      const backendDetail = error.response?.data?.detail;
-
-      if (typeof backendDetail === "string") {
-        detail = backendDetail;
-      } else if (Array.isArray(backendDetail)) {
-        detail = backendDetail
-          .map((item: any) => item.msg)
-          .join(", ");
-      }
-
-      setErrorMsg(detail);
-    } finally {
-      setLoading(false);
-    }
-  };
+    navigate("/login");
+  } catch (error) {
+    setErrorMsg(
+      getErrorMessage(
+        error,
+        "Não foi possível criar a conta. Verifique os dados informados."
+      )
+    );
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 bg-zinc-950 text-zinc-100 font-sans selection:bg-zinc-800">
