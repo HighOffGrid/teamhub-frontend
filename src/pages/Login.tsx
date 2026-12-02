@@ -14,6 +14,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { getErrorMessage } from "../lib/errors";
+import { loginSchema } from "../lib/validation";
 
 
 export const Login: React.FC = () => {
@@ -29,10 +30,16 @@ export const Login: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    setLoading(true);
 
+    const result = loginSchema.safeParse({ email, password });
+    if (!result.success) {
+      setErrorMsg(result.error.issues[0].message);
+      return;
+    }
+
+    setLoading(true);
     try {
-      await login(email, password);
+      await login(result.data.email, result.data.password);
       navigate("/dashboard");
     } catch (err) {
       setErrorMsg(
@@ -100,7 +107,7 @@ export const Login: React.FC = () => {
             </Button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             {errorMsg && (
               <div className="p-3 text-xs rounded-md bg-red-950/40 border border-red-900 text-red-300">
                 {errorMsg}

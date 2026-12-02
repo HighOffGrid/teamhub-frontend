@@ -32,7 +32,7 @@ describe("Login", () => {
     ).toBeInTheDocument();
   });
 
-  it("chama login ao submeter o formulário", async () => {
+  it("chama login ao submeter o formulário com dados válidos", async () => {
     const user = userEvent.setup();
 
     render(
@@ -45,11 +45,68 @@ describe("Login", () => {
       screen.getByLabelText(/e-mail corporativo/i),
       "teste@email.com"
     );
-    await user.type(screen.getByLabelText(/senha de acesso/i), "senha123");
+    await user.type(
+      screen.getByLabelText(/senha de acesso/i),
+      "Senha123!"
+    );
     await user.click(
       screen.getByRole("button", { name: /entrar no workspace/i })
     );
 
-    expect(loginMock).toHaveBeenCalledWith("teste@email.com", "senha123");
+    expect(loginMock).toHaveBeenCalledWith("teste@email.com", "Senha123!");
+  });
+
+  it("mostra erro de validação para e-mail inválido", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>
+    );
+
+    await user.type(
+      screen.getByLabelText(/e-mail corporativo/i),
+      "email-invalido"
+    );
+    await user.type(
+      screen.getByLabelText(/senha de acesso/i),
+      "Senha123!"
+    );
+    await user.click(
+      screen.getByRole("button", { name: /entrar no workspace/i })
+    );
+
+    expect(
+      screen.getByText(/e-mail inválido/i)
+    ).toBeInTheDocument();
+    expect(loginMock).not.toHaveBeenCalled();
+  });
+
+  it("mostra erro de validação para senha fraca", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>
+    );
+
+    await user.type(
+      screen.getByLabelText(/e-mail corporativo/i),
+      "teste@email.com"
+    );
+    await user.type(
+      screen.getByLabelText(/senha de acesso/i),
+      "senha123"
+    );
+    await user.click(
+      screen.getByRole("button", { name: /entrar no workspace/i })
+    );
+
+    expect(
+      screen.getByText(/senha deve ter/i)
+    ).toBeInTheDocument();
+    expect(loginMock).not.toHaveBeenCalled();
   });
 });
