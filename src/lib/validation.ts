@@ -20,3 +20,19 @@ export const loginSchema = z.object({
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
+
+export const organizationSchema = z.object({
+  name: z.string().min(1, { message: "Nome obrigatório" }).max(100, { message: "Nome muito longo" }),
+  description: z.string().max(500, { message: "Descrição muito longa" }).optional(),
+});
+
+export const projectSchema = z.object({
+  name: z.string().min(1, { message: "Nome obrigatório" }).max(100, { message: "Nome muito longo" }),
+  description: z.string().max(500, { message: "Descrição muito longa" }).optional(),
+});
+
+export const taskSchema = z.object({
+  title: z.string().min(1, { message: "Título obrigatório" }).max(200, { message: "Título muito longo" }),
+  description: z.string().max(1000, { message: "Descrição muito longa" }).optional(),
+  priority: z.enum(["low", "medium", "high"]).optional(),
+});

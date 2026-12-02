@@ -10,6 +10,7 @@ import {
 import { AppLayout } from "../components/layout/AppLayout";
 import { projectService, type Project } from "../api/projects";
 import { useApiData } from "../hooks/useApiData";
+import { projectSchema } from "../lib/validation";
 
 const inputClass =
   "w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-700 focus:ring-1 focus:ring-teal-700";
@@ -50,12 +51,21 @@ export default function Projects() {
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setErrorMsg(null);
-    setIsSaving(true);
 
+    const result = projectSchema.safeParse({
+      name,
+      description: description || undefined,
+    });
+    if (!result.success) {
+      setErrorMsg(result.error.issues[0].message);
+      return;
+    }
+
+    setIsSaving(true);
     try {
       await projectService.create(organizationId, {
-        name,
-        description: description || null,
+        name: result.data.name,
+        description: result.data.description ?? null,
       });
       setName("");
       setDescription("");
@@ -165,7 +175,7 @@ export default function Projects() {
               <h2 className="text-sm font-semibold">Novo projeto</h2>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4 px-5 py-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4 px-5 py-4">
               <div>
                 <label className="mb-1 block text-xs font-medium text-stone-600">
                   Nome
@@ -264,10 +274,9 @@ export default function Projects() {
                             <div className="flex flex-wrap items-center gap-2">
                               <p className="font-medium">{project.name}</p>
                               <span
-                                className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
-                                  statusClass[project.status] ??
+                                className={`rounded-md border px-2 py-0.5 text-xs font-medium ${statusClass[project.status] ??
                                   statusClass.archived
-                                }`}
+                                  }`}
                               >
                                 {statusLabel[project.status] ?? project.status}
                               </span>
