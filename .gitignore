@@ -1,4 +1,4 @@
-# Logs
+
 logs
 *.log
 npm-debug.log*
@@ -12,8 +12,8 @@ dist/
 .vite/
 dist-ssr
 *.local
+.vitest/
 
-# Editor directories and files
 .vscode/*
 !.vscode/extensions.json
 .idea
@@ -24,7 +24,7 @@ dist-ssr
 *.sln
 *.sw?
 
-# Environment variables
+
 .env
 .env.*
 !.env.example
