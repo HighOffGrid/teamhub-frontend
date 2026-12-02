@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Projects from "./Projects";
-import { projectService } from "../api/projects";
 
 vi.mock("../hooks/useAuth", () => ({
   useAuth: () => ({
