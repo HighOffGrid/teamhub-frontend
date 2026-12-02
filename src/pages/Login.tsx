@@ -27,24 +27,24 @@ export const Login: React.FC = () => {
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setErrorMsg(null);
-  setLoading(true);
+    e.preventDefault();
+    setErrorMsg(null);
+    setLoading(true);
 
-  try {
-    await login(email, password);
-    navigate("/dashboard");
-  } catch (err) {
-    setErrorMsg(
-      getErrorMessage(
-        err,
-        "Credenciais inválidas. Verifique seu e-mail e senha."
-      )
-    );
-  } finally {
-    setLoading(false);
-  }
-};
+    try {
+      await login(email, password);
+      navigate("/dashboard");
+    } catch (err) {
+      setErrorMsg(
+        getErrorMessage(
+          err,
+          "Credenciais inválidas. Verifique seu e-mail e senha."
+        )
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const fillDemoCredentials = () => {
     setEmail("teste67@example.com");
@@ -108,27 +108,29 @@ export const Login: React.FC = () => {
             )}
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-zinc-300">
+              <label htmlFor="email" className="text-xs font-medium text-zinc-300">
                 E-mail corporativo
               </label>
               <Input
+                id="email"
                 type="email"
                 placeholder="nome@empresa.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="bg-zinc-900/80 border-zinc-800 text-zinc-100 placeholder:text-zinc-600 focus-visible:ring-1 focus-visible:ring-zinc-400 h-11"
+                className="..."
               />
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-medium text-zinc-300">
+                <label htmlFor="password" className="text-xs font-medium text-zinc-300">
                   Senha de acesso
                 </label>
               </div>
               <div className="relative">
                 <Input
+                  id="password"
                   type={showPassword ? "text" : "password"}
                   placeholder="••••••••••••"
                   value={password}
