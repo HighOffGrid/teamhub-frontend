@@ -2,7 +2,7 @@
 
 Interface web do TeamHub, uma plataforma para gestão colaborativa de equipes, organizações, projetos e tarefas.
 
-O frontend consome a API do TeamHub SaaS, construída em FastAPI, e oferece autenticação de usuários e gestão de tarefas em uma interface moderna e responsiva.
+O frontend consome a API do TeamHub SaaS, construída em FastAPI, e oferece autenticação de usuários e gestão de organizações, projetos e tarefas em uma interface moderna e responsiva.
 
 ## Demonstração online
 
@@ -21,6 +21,7 @@ O frontend consome a API do TeamHub SaaS, construída em FastAPI, e oferece aute
 | Build tool | Vite |
 | Estilização | Tailwind CSS |
 | Componentes | Shadcn UI |
+| Testes | Vitest, React Testing Library |
 | Hospedagem | Vercel |
 | CI/CD | GitHub Actions |
 
@@ -29,9 +30,21 @@ O frontend consome a API do TeamHub SaaS, construída em FastAPI, e oferece aute
 - Cadastro de usuários.
 - Login com autenticação JWT.
 - Proteção de rotas autenticadas.
+- Renovação automática de sessão via refresh token.
+- Criação e visualização de organizações.
+- Criação e visualização de projetos.
 - Criação e visualização de tarefas.
 - Integração com a API do TeamHub SaaS.
 - Interface responsiva construída com React, Tailwind CSS e Shadcn UI.
+
+## Testes
+
+7 testes em 4 arquivos:
+
+- `Login.test.tsx` — 4 testes (submit válido, e-mail inválido, senha fraca)
+- `Tasks.test.tsx` — 1 teste
+- `Projects.test.tsx` — 1 teste
+- `Organization.test.tsx` — 1 teste
 
 ## Estrutura do projeto
 
@@ -57,8 +70,8 @@ A estrutura pode variar conforme a organização atual do repositório. O objeti
 ### 1. Clonar o repositório
 
 ```bash
-git clone [https://github.com/HighOffGrid/TeamHub-FrontEnd.git](https://github.com/HighOffGrid/TeamHub-FrontEnd.git)
-cd TeamHub-FrontEnd
+git clone [https://github.com/HighOffGrid/teamhub-frontend.git](https://github.com/HighOffGrid/teamhub-frontend.git)
+cd teamhub-frontend
 ```
 
 ### 2. Instalar dependências
@@ -116,6 +129,10 @@ As rotas utilizadas incluem:
 ```http
 POST /api/v1/auth/register
 POST /api/v1/auth/login
+GET /api/v1/organizations
+POST /api/v1/organizations
+GET /api/v1/projects
+POST /api/v1/projects
 GET /api/v1/tasks
 POST /api/v1/tasks
 ```
@@ -143,6 +160,5 @@ Ao realizar um push para `main`, a Vercel executa o processo de build e publica 
 
 - Adicionar edição e exclusão de tarefas.
 - Implementar filtros por status, projeto e data de entrega.
-- Criar telas de organizações, memberships e projetos.
+- Criar telas de memberships.
 - Melhorar tratamento global de erros e estados de carregamento.
-- Adicionar testes de interface com Vitest e React Testing Library.
