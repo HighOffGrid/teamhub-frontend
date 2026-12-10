@@ -10,7 +10,7 @@ export interface Task {
   status: TaskStatus;
   priority: TaskPriority;
   project_id: string;
-  assigned_to: string | null;
+  assignee_id: string | null;
   due_date: string | null;
   created_at: string;
   updated_at: string;
