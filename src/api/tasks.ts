@@ -19,7 +19,6 @@ export interface Task {
 export interface CreateTaskData {
   title: string;
   description?: string | null;
-  status?: TaskStatus;
   priority?: TaskPriority;
   due_date?: string | null;
 }
@@ -48,7 +47,6 @@ export const taskService = {
     const response = await api.post("/api/v1/tasks", {
       title: data.title,
       description: data.description || null,
-      status: data.status ?? "todo",
       priority: data.priority ?? "medium",
       due_date: data.due_date || null,
       project_id: projectId,
