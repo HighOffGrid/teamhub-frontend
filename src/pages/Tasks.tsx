@@ -10,6 +10,7 @@ import {
 } from "../api/tasks";
 import { useApiData } from "../hooks/useApiData";
 import { taskSchema } from "../lib/validation";
+import { getErrorMessage } from "../lib/errors";
 
 const inputClass =
   "w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-700 focus:ring-1 focus:ring-teal-700";
@@ -77,8 +78,8 @@ export default function Tasks() {
       setDescription("");
       setPriority("medium");
       refetch();
-    } catch {
-      setErrorMsg("Não foi possível criar a tarefa.");
+    } catch (error) {
+      setErrorMsg(getErrorMessage(error, "Não foi possível criar a tarefa."));
     } finally {
       setIsSaving(false);
     }
@@ -110,8 +111,8 @@ export default function Tasks() {
       });
       setEditingId(null);
       refetch();
-    } catch {
-      setErrorMsg("Não foi possível atualizar a tarefa.");
+    } catch (error) {
+      setErrorMsg(getErrorMessage(error, "Não foi possível atualizar a tarefa."));
     } finally {
       setIsSaving(false);
     }
@@ -129,8 +130,8 @@ export default function Tasks() {
     try {
       await taskService.remove(taskId);
       refetch();
-    } catch {
-      setErrorMsg("Não foi possível excluir a tarefa.");
+    } catch (error) {
+      setErrorMsg(getErrorMessage(error, "Não foi possível excluir a tarefa."));
     } finally {
       setIsSaving(false);
     }

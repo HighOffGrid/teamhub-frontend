@@ -5,6 +5,7 @@ import { AppLayout } from "../components/layout/AppLayout";
 import { organizationService, type Organization } from "../api/organizations";
 import { useApiData } from "../hooks/useApiData";
 import { organizationSchema } from "../lib/validation";
+import { getErrorMessage } from "../lib/errors";
 
 const inputClass =
   "w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-700 focus:ring-1 focus:ring-teal-700";
@@ -51,8 +52,10 @@ export default function Organizations() {
       setName("");
       setDescription("");
       refetch();
-    } catch {
-      setErrorMsg("Não foi possível criar a organização.");
+    } catch (error) {
+      setErrorMsg(
+        getErrorMessage(error, "Não foi possível criar a organização.")
+      );
     } finally {
       setIsSaving(false);
     }
@@ -81,8 +84,10 @@ export default function Organizations() {
       });
       setEditingId(null);
       refetch();
-    } catch {
-      setErrorMsg("Não foi possível atualizar a organização.");
+    } catch (error) {
+      setErrorMsg(
+        getErrorMessage(error, "Não foi possível atualizar a organização.")
+      );
     } finally {
       setIsSaving(false);
     }
@@ -100,8 +105,10 @@ export default function Organizations() {
     try {
       await organizationService.remove(organizationId);
       refetch();
-    } catch {
-      setErrorMsg("Não foi possível excluir a organização.");
+    } catch (error) {
+      setErrorMsg(
+        getErrorMessage(error, "Não foi possível excluir a organização.")
+      );
     } finally {
       setIsSaving(false);
     }
