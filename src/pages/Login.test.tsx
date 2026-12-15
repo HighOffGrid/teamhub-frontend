@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -18,6 +18,10 @@ vi.mock("../hooks/useAuth", () => ({
 }));
 
 describe("Login", () => {
+  beforeEach(() => {
+    loginMock.mockClear();
+  });
+
   it("renderiza o formulário de login", () => {
     render(
       <MemoryRouter>
@@ -77,13 +81,32 @@ describe("Login", () => {
       screen.getByRole("button", { name: /entrar no workspace/i })
     );
 
-    expect(
-      screen.getByText(/e-mail inválido/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/e-mail inválido/i)).toBeInTheDocument();
     expect(loginMock).not.toHaveBeenCalled();
   });
 
-  it("mostra erro de validação para senha fraca", async () => {
+  it("mostra erro de validação quando a senha está vazia", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>
+    );
+
+    await user.type(
+      screen.getByLabelText(/e-mail corporativo/i),
+      "teste@email.com"
+    );
+    await user.click(
+      screen.getByRole("button", { name: /entrar no workspace/i })
+    );
+
+    expect(screen.getByText(/senha obrigatória/i)).toBeInTheDocument();
+    expect(loginMock).not.toHaveBeenCalled();
+  });
+
+  it("não exige símbolo na senha ao fazer login", async () => {
     const user = userEvent.setup();
 
     render(
@@ -98,15 +121,12 @@ describe("Login", () => {
     );
     await user.type(
       screen.getByLabelText(/senha de acesso/i),
-      "senha123"
+      "senha12345"
     );
     await user.click(
       screen.getByRole("button", { name: /entrar no workspace/i })
     );
 
-    expect(
-      screen.getByText(/senha deve ter/i)
-    ).toBeInTheDocument();
-    expect(loginMock).not.toHaveBeenCalled();
+    expect(loginMock).toHaveBeenCalledWith("teste@email.com", "senha12345");
   });
 });

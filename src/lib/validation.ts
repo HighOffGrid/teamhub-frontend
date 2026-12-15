@@ -16,7 +16,10 @@ export const passwordSchema = z
 
 export const loginSchema = z.object({
   email: emailSchema,
-  password: passwordSchema,
+  password: z
+    .string()
+    .min(1, { message: "Senha obrigatória" })
+    .max(128, { message: "Senha muito longa" }),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
