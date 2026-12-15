@@ -14,6 +14,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { getErrorMessage } from "../lib/errors";
+import { registerSchema } from "../lib/validation";
 
 export const Register: React.FC = () => {
   const navigate = useNavigate();
@@ -30,35 +31,41 @@ export const Register: React.FC = () => {
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (event: React.FormEvent) => {
-  event.preventDefault();
-  setErrorMsg(null);
+    event.preventDefault();
+    setErrorMsg(null);
 
-  if (password !== confirmPassword) {
-    setErrorMsg("As senhas não coincidem.");
-    return;
-  }
-
-  setLoading(true);
-
-  try {
-    await api.post("/api/v1/auth/register", {
+    const result = registerSchema.safeParse({
       name,
       email,
       password,
+      confirmPassword,
     });
+    if (!result.success) {
+      setErrorMsg(result.error.issues[0].message);
+      return;
+    }
 
-    navigate("/login");
-  } catch (error) {
-    setErrorMsg(
-      getErrorMessage(
-        error,
-        "Não foi possível criar a conta. Verifique os dados informados."
-      )
-    );
-  } finally {
-    setLoading(false);
-  }
-};
+    setLoading(true);
+
+    try {
+      await api.post("/api/v1/auth/register", {
+        name: result.data.name,
+        email: result.data.email,
+        password: result.data.password,
+      });
+
+      navigate("/login");
+    } catch (error) {
+      setErrorMsg(
+        getErrorMessage(
+          error,
+          "Não foi possível criar a conta. Verifique os dados informados."
+        )
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 bg-zinc-950 text-zinc-100 font-sans selection:bg-zinc-800">
@@ -90,7 +97,7 @@ export const Register: React.FC = () => {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             {errorMsg && (
               <div className="p-3 text-xs rounded-md bg-red-950/40 border border-red-900 text-red-300">
                 {errorMsg}
