@@ -3,7 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import { Users } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { membershipService, type Membership } from "../api/memberships";
-import { useApiData } from "../hooks/useApiData";;
+import { useApiData } from "../hooks/useApiData";
+import { getErrorMessage } from "../lib/errors";
 
 const inputClass =
   "w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-700 focus:ring-1 focus:ring-teal-700";
@@ -13,14 +14,14 @@ export default function Members() {
   const organizationId = searchParams.get("organization_id") ?? "";
 
   const {
-  data: members,
-  isLoading,
-  error: loadError,
-  refetch,
-} = useApiData<Membership[]>(
-  () => membershipService.listByOrganization(organizationId),
-  [organizationId]
-);
+    data: members,
+    isLoading,
+    error: loadError,
+    refetch,
+  } = useApiData<Membership[]>(
+    () => membershipService.listByOrganization(organizationId),
+    [organizationId]
+  );
 
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("member");
@@ -34,14 +35,16 @@ export default function Members() {
 
     try {
       await membershipService.add(organizationId, {
-  user_email: email,
-  role: role as Membership["role"],
-});
+        user_email: email,
+        role: role as Membership["role"],
+      });
       setEmail("");
       setRole("member");
       refetch();
-    } catch {
-      setErrorMsg("Não foi possível convidar o membro.");
+    } catch (error) {
+      setErrorMsg(
+        getErrorMessage(error, "Não foi possível convidar o membro.")
+      );
     } finally {
       setIsSaving(false);
     }

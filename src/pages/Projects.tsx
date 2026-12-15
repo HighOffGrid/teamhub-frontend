@@ -11,6 +11,7 @@ import { AppLayout } from "../components/layout/AppLayout";
 import { projectService, type Project } from "../api/projects";
 import { useApiData } from "../hooks/useApiData";
 import { projectSchema } from "../lib/validation";
+import { getErrorMessage } from "../lib/errors";
 
 const inputClass =
   "w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-700 focus:ring-1 focus:ring-teal-700";
@@ -70,8 +71,8 @@ export default function Projects() {
       setName("");
       setDescription("");
       refetch();
-    } catch {
-      setErrorMsg("Não foi possível criar o projeto.");
+    } catch (error) {
+      setErrorMsg(getErrorMessage(error, "Não foi possível criar o projeto."));
     } finally {
       setIsSaving(false);
     }
@@ -100,8 +101,10 @@ export default function Projects() {
       });
       setEditingId(null);
       refetch();
-    } catch {
-      setErrorMsg("Não foi possível atualizar o projeto.");
+    } catch (error) {
+      setErrorMsg(
+        getErrorMessage(error, "Não foi possível atualizar o projeto.")
+      );
     } finally {
       setIsSaving(false);
     }
@@ -119,8 +122,10 @@ export default function Projects() {
     try {
       await projectService.remove(projectId);
       refetch();
-    } catch {
-      setErrorMsg("Não foi possível excluir o projeto.");
+    } catch (error) {
+      setErrorMsg(
+        getErrorMessage(error, "Não foi possível excluir o projeto.")
+      );
     } finally {
       setIsSaving(false);
     }
@@ -274,9 +279,10 @@ export default function Projects() {
                             <div className="flex flex-wrap items-center gap-2">
                               <p className="font-medium">{project.name}</p>
                               <span
-                                className={`rounded-md border px-2 py-0.5 text-xs font-medium ${statusClass[project.status] ??
+                                className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
+                                  statusClass[project.status] ??
                                   statusClass.archived
-                                  }`}
+                                }`}
                               >
                                 {statusLabel[project.status] ?? project.status}
                               </span>
