@@ -1,8 +1,8 @@
 # TeamHub Frontend
 
-Interface web do TeamHub, uma plataforma para gestão colaborativa de equipes, organizações, projetos e tarefas.
+Interface web do TeamHub, uma plataforma multi-tenant para gestão colaborativa de equipes, organizações, projetos e tarefas.
 
-O frontend consome a API do TeamHub SaaS, construída em FastAPI, e oferece autenticação de usuários e gestão de organizações, projetos e tarefas em uma interface moderna e responsiva.
+O frontend consome a [API do TeamHub SaaS](https://github.com/HighOffGrid/TeamHub-Saas), construída em FastAPI, e oferece autenticação, gestão de organizações, projetos, tarefas e membros em uma interface responsiva, toda em português.
 
 ## Demonstração online
 
@@ -17,60 +17,103 @@ O frontend consome a API do TeamHub SaaS, construída em FastAPI, e oferece aute
 | Categoria | Tecnologias |
 |---|---|
 | Linguagem | TypeScript |
-| Framework | React |
+| Framework | React 19 |
 | Build tool | Vite |
-| Estilização | Tailwind CSS |
-| Componentes | Shadcn UI |
+| Roteamento | React Router |
+| Estilização | Tailwind CSS 4 |
+| Componentes | Shadcn UI, Lucide (ícones) |
+| HTTP | Axios, com interceptors de autenticação |
+| Validação | Zod |
 | Testes | Vitest, React Testing Library |
+| Qualidade | ESLint, TypeScript em modo estrito de build (`tsc -b`) |
 | Hospedagem | Vercel |
 | CI/CD | GitHub Actions |
 
 ## Funcionalidades
 
-- Cadastro de usuários.
+- Cadastro com validação de senha no cliente, espelhando as regras da API.
 - Login com autenticação JWT.
 - Proteção de rotas autenticadas.
-- Renovação automática de sessão via refresh token.
-- Criação e visualização de organizações.
-- Criação e visualização de projetos.
-- Criação e visualização de tarefas.
-- Integração com a API do TeamHub SaaS.
-- Interface responsiva construída com React, Tailwind CSS e Shadcn UI.
+- Renovação automática de sessão via refresh token, sem interromper o usuário.
+- Organizações: criação e listagem.
+- Projetos: criação e listagem por organização.
+- Tarefas: criação, edição (título, descrição e status) e exclusão com confirmação.
+- Membros: listagem e convite por e-mail, com escolha de papel.
+- Mensagens de erro da API exibidas em português, inclusive as de validação.
+- Estados de carregamento, vazio e erro nas telas de listagem.
 
-## Testes
+## Rotas
 
-7 testes em 4 arquivos:
+| Rota | Acesso | Descrição |
+|---|---|---|
+| `/login` | Pública | Login |
+| `/register` | Pública | Cadastro |
+| `/dashboard` | Autenticada | Visão geral |
+| `/organizations` | Autenticada | Organizações |
+| `/projects?organization_id=` | Autenticada | Projetos da organização |
+| `/tasks?project_id=&organization_id=` | Autenticada | Tarefas do projeto |
+| `/members?organization_id=` | Autenticada | Membros da organização |
 
-- `Login.test.tsx` — 4 testes (submit válido, e-mail inválido, senha fraca)
-- `Tasks.test.tsx` — 1 teste
-- `Projects.test.tsx` — 1 teste
-- `Organization.test.tsx` — 1 teste
+Qualquer rota desconhecida redireciona para `/dashboard`.
 
 ## Estrutura do projeto
 
 ```text
 src/
-├── components/
-├── lib/
-├── pages/
-├── routes/
+├── api/          # Cliente Axios e serviços por recurso
+│   ├── client.ts
+│   ├── auth.ts
+│   ├── organizations.ts
+│   ├── projects.ts
+│   ├── tasks.ts
+│   └── memberships.ts
+├── components/   # Componentes de interface e layout
+├── context/      # AuthContext
+├── hooks/        # Hooks compartilhados (ex.: useApiData)
+├── lib/          # errors.ts, validation.ts, utils.ts
+├── pages/        # Telas e seus testes
+├── test/         # Configuração dos testes
+├── App.tsx       # Definição das rotas
 └── main.tsx
 ```
 
-A estrutura pode variar conforme a organização atual do repositório. O objetivo é separar componentes de interface, páginas, configuração de rotas e integração com a API.
+## Decisões de projeto
+
+### Sessão e refresh token
+
+O interceptor de resposta em `src/api/client.ts` trata respostas `401` da seguinte forma:
+
+- Tenta renovar a sessão com o refresh token e repete a requisição original.
+- Se várias requisições falham ao mesmo tempo, apenas uma renovação é feita. As demais ficam em fila e são repetidas quando o novo token chega. Isso é necessário porque a API rotaciona o refresh token: cada um só vale uma vez, e renovações concorrentes invalidariam umas às outras.
+- Se a renovação falha, os tokens são removidos e o usuário é redirecionado para `/login`.
+- As rotas `/auth/login` e `/auth/refresh` ficam fora do ciclo de renovação, para evitar laços.
+
+### Validação em duas camadas
+
+Os formulários validam no cliente com Zod (`src/lib/validation.ts`) antes de chamar a API. As regras de senha espelham as do backend (mínimo de 8 caracteres, sem caractere repetido, sem senhas comuns, sem conter o nome do e-mail). A validação no cliente melhora a resposta ao usuário. A segurança continua no backend, que valida tudo de novo.
+
+### Tratamento de erros
+
+`getErrorMessage` (`src/lib/errors.ts`) converte erros do Axios em texto para a interface:
+
+- `detail` em texto: exibido como está.
+- `detail` em lista (erros 422): as mensagens dos campos são unidas por vírgula.
+- Qualquer outro formato: usa a mensagem padrão da tela.
+
+Como a API já devolve as mensagens em português, o frontend não mantém tabelas de tradução.
 
 ## Como executar localmente
 
 ### Pré-requisitos
 
-- Node.js 18 ou superior.
-- npm, pnpm ou yarn.
+- Node.js 20 ou superior.
+- npm.
 - Backend do TeamHub em execução localmente ou acessível pela internet.
 
 ### 1. Clonar o repositório
 
 ```bash
-git clone [https://github.com/HighOffGrid/teamhub-frontend.git](https://github.com/HighOffGrid/teamhub-frontend.git)
+git clone https://github.com/HighOffGrid/teamhub-frontend.git
 cd teamhub-frontend
 ```
 
@@ -91,10 +134,12 @@ VITE_API_URL=http://127.0.0.1:8000
 Para usar a API em produção:
 
 ```env
-VITE_API_URL=[https://teamhub-saas.onrender.com](https://teamhub-saas.onrender.com)
+VITE_API_URL=https://teamhub-saas.onrender.com
 ```
 
 O arquivo `.env` deve permanecer apenas na sua máquina e não deve ser enviado para o GitHub.
+
+Para rodar contra o backend local, a origem do frontend (`http://localhost:5173`) precisa estar em `ALLOWED_ORIGINS` no backend. Ela já faz parte do padrão.
 
 ### 4. Iniciar o servidor de desenvolvimento
 
@@ -102,63 +147,105 @@ O arquivo `.env` deve permanecer apenas na sua máquina e não deve ser enviado 
 npm run dev
 ```
 
-A aplicação estará disponível em:
-
-```text
-http://localhost:5173
-```
+A aplicação estará disponível em `http://localhost:5173`.
 
 ### 5. Build de produção
 
 ```bash
 npm run build
-```
-
-Para visualizar o build localmente:
-
-```bash
 npm run preview
 ```
 
-## Integração com a API
+## Scripts
 
-O frontend se comunica com o backend do TeamHub por requisições HTTP.
+| Comando | Descrição |
+|---|---|
+| `npm run dev` | Servidor de desenvolvimento com hot reload |
+| `npm run build` | Checagem de tipos (`tsc -b`) e build de produção |
+| `npm run preview` | Serve o build localmente |
+| `npm run lint` | ESLint |
+| `npm test` | Executa a suíte do Vitest uma vez |
+| `npm run test:watch` | Vitest em modo interativo |
 
-As rotas utilizadas incluem:
+## Testes
 
-```http
-POST /api/v1/auth/register
-POST /api/v1/auth/login
-GET /api/v1/organizations
-POST /api/v1/organizations
-GET /api/v1/projects
-POST /api/v1/projects
-GET /api/v1/tasks
-POST /api/v1/tasks
+```bash
+npm test
 ```
 
-Para rotas protegidas, o token JWT é enviado no cabeçalho:
+Cobertura atual da suíte:
+
+- `Login.test.tsx`: envio válido, e-mail inválido e senha fraca.
+- `validation.test.ts`: regras dos schemas Zod de cadastro, login e formulários.
+- `Organization.test.tsx`, `Projects.test.tsx` e `Tasks.test.tsx`: renderização das telas.
+- `App.test.tsx`: roteamento.
+
+## Integração com a API
+
+O frontend se comunica com o backend por HTTP. O token JWT é enviado em rotas protegidas:
 
 ```http
 Authorization: Bearer <jwt>
 ```
 
+Rotas utilizadas:
+
+```http
+POST   /api/v1/auth/register
+POST   /api/v1/auth/login
+POST   /api/v1/auth/refresh
+GET    /api/v1/organizations
+POST   /api/v1/organizations
+GET    /api/v1/projects?organization_id=
+POST   /api/v1/projects
+GET    /api/v1/tasks?project_id=
+POST   /api/v1/tasks
+PATCH  /api/v1/tasks/{id}
+DELETE /api/v1/tasks/{id}
+GET    /api/v1/organizations/{id}/memberships
+POST   /api/v1/organizations/{id}/memberships
+```
+
 ## Deploy
 
-O frontend é publicado automaticamente na Vercel a partir da branch `main`.
+O frontend é publicado automaticamente na Vercel a partir da branch `main`. Cada push para `main` dispara o build e publica a nova versão.
 
-Ao realizar um push para `main`, a Vercel executa o processo de build e publica a nova versão da aplicação.
+Na Vercel, defina `VITE_API_URL` com a URL da API.
+
+### Solução de problemas
+
+- **Cadastro ou login não funciona em produção:** a causa mais comum é CORS. No Render, `ALLOWED_ORIGINS` precisa conter a origem exata do frontend, sem barra final.
+- **Primeira requisição lenta:** é o cold start do Render e do Neon, nos planos gratuitos.
 
 ## Segurança
 
 - Senhas e tokens não são armazenados em repositório.
-- Variáveis sensíveis são configuradas por variáveis de ambiente.
-- O backend valida e protege os endpoints utilizados pelo frontend.
-- O CORS do backend é configurado para aceitar apenas origens autorizadas.
+- Configuração sensível por variáveis de ambiente.
+- O backend valida e protege todos os endpoints usados pelo frontend, e as regras de acesso por papel são aplicadas lá, nunca apenas na interface.
+- O CORS do backend aceita apenas origens autorizadas.
+
+## Limitações conhecidas
+
+- Os tokens ficam em `localStorage`, o que os expõe a um eventual XSS. Mover o refresh token para um cookie `HttpOnly` exigiria mudanças no backend.
+- As telas não escondem ações que o papel do usuário não permite. O backend bloqueia, e o erro aparece na tela.
+- A tela de membros lista e convida, mas ainda não altera papéis nem remove membros.
+- Erros 429 (limite de requisições) ainda não exibem a mensagem da API, pois ela vem em `detail.message` e `getErrorMessage` não trata `detail` como objeto.
+- Não há paginação nas listagens da interface.
 
 ## Próximos passos
 
-- Adicionar edição e exclusão de tarefas.
-- Implementar filtros por status, projeto e data de entrega.
-- Criar telas de memberships.
-- Melhorar tratamento global de erros e estados de carregamento.
+- Tratar `detail.message` em `getErrorMessage` para exibir a mensagem de limite de requisições.
+- Alterar papel e remover membros na tela de membros.
+- Esconder ou desabilitar ações conforme o papel do usuário.
+- Filtros por status, prioridade e data de entrega nas tarefas.
+- Paginação nas listagens.
+- Testes das telas de membros e do fluxo de edição e exclusão de tarefas.
+
+## Mudanças recentes
+
+- Edição de status e exclusão de tarefas, com confirmação.
+- Tela de membros, com listagem e convite por e-mail.
+- Validação local com Zod nos formulários de cadastro, login, organizações, projetos e tarefas.
+- Tratamento centralizado de erros da API (`getErrorMessage`), com suporte aos erros 422 em lista.
+- Renovação de sessão com fila de requisições concorrentes.
+- Mensagens da API traduzidas no backend, sem tradução duplicada no cliente.
