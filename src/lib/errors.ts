@@ -20,6 +20,15 @@ export function getErrorMessage(
         )
         .join(", ");
     }
+
+    if (
+      typeof detail === "object" &&
+      detail !== null &&
+      "message" in detail &&
+      typeof detail.message === "string"
+    ) {
+      return detail.message;
+    }
   }
 
   return fallback;
