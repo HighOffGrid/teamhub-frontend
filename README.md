@@ -173,6 +173,17 @@ npm run preview
 npm test
 ```
 
+20 testes em 6 arquivos:
+
+| Arquivo | Testes | O que cobre |
+|---|---|---|
+| `src/lib/validation.test.ts` | 9 | Schemas de validação (Zod) |
+| `src/pages/Login.test.tsx` | 5 | Login válido, e-mail inválido, senha vazia e senha sem exigência de símbolo |
+| `src/App.test.tsx` | 3 | Smoke tests de roteamento |
+| `src/pages/Tasks.test.tsx` | 1 | Página de tarefas |
+| `src/pages/Projects.test.tsx` | 1 | Página de projetos |
+| `src/pages/Organization.test.tsx` | 1 | Página de organizações |
+
 Cobertura atual da suíte:
 
 - `Login.test.tsx`: envio válido, e-mail inválido e senha fraca.
