@@ -98,6 +98,7 @@ Os formulários validam no cliente com Zod (`src/lib/validation.ts`) antes de ch
 
 - `detail` em texto: exibido como está.
 - `detail` em lista (erros 422): as mensagens dos campos são unidas por vírgula.
+- `detail` em objeto com `message` (erros 429, limite de requisições): exibe o texto de `message`.
 - Qualquer outro formato: usa a mensagem padrão da tela.
 
 Como a API já devolve as mensagens em português, o frontend não mantém tabelas de tradução.
@@ -173,12 +174,13 @@ npm run preview
 npm test
 ```
 
-20 testes em 6 arquivos:
+25 testes em 7 arquivos:
 
 | Arquivo | Testes | O que cobre |
 |---|---|---|
 | `src/lib/validation.test.ts` | 9 | Schemas de validação (Zod) |
 | `src/pages/Login.test.tsx` | 5 | Login válido, e-mail inválido, senha vazia e senha sem exigência de símbolo |
+| `src/lib/errors.test.ts` | 5 | `getErrorMessage`: erros em texto, lista (422), objeto (429) e formatos desconhecidos |
 | `src/App.test.tsx` | 3 | Smoke tests de roteamento |
 | `src/pages/Tasks.test.tsx` | 1 | Página de tarefas |
 | `src/pages/Projects.test.tsx` | 1 | Página de projetos |
@@ -258,3 +260,4 @@ Na Vercel, defina `VITE_API_URL` com a URL da API.
 - Tratamento centralizado de erros da API (`getErrorMessage`), com suporte aos erros 422 em lista.
 - Renovação de sessão com fila de requisições concorrentes.
 - Mensagens da API traduzidas no backend, sem tradução duplicada no cliente.
+- Exibição da mensagem dos erros 429 (limite de requisições), cujo `detail` chega como objeto.
