@@ -240,12 +240,10 @@ Na Vercel, defina `VITE_API_URL` com a URL da API.
 - Os tokens ficam em `localStorage`, o que os expõe a um eventual XSS. Mover o refresh token para um cookie `HttpOnly` exigiria mudanças no backend.
 - As telas não escondem ações que o papel do usuário não permite. O backend bloqueia, e o erro aparece na tela.
 - A tela de membros lista e convida, mas ainda não altera papéis nem remove membros.
-- Erros 429 (limite de requisições) ainda não exibem a mensagem da API, pois ela vem em `detail.message` e `getErrorMessage` não trata `detail` como objeto.
 - Não há paginação nas listagens da interface.
 
 ## Próximos passos
 
-- Tratar `detail.message` em `getErrorMessage` para exibir a mensagem de limite de requisições.
 - Alterar papel e remover membros na tela de membros.
 - Esconder ou desabilitar ações conforme o papel do usuário.
 - Filtros por status, prioridade e data de entrega nas tarefas.
