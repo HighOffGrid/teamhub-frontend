@@ -38,7 +38,7 @@ O frontend consome a [API do TeamHub SaaS](https://github.com/HighOffGrid/TeamHu
 - Organizações: criação e listagem.
 - Projetos: criação e listagem por organização.
 - Tarefas: criação, edição (título, descrição e status) e exclusão com confirmação.
-- Membros: listagem e convite por e-mail, com escolha de papel.
+- Membros: listagem, convite por e-mail e alteração de papel.
 - Mensagens de erro da API exibidas em português, inclusive as de validação.
 - Estados de carregamento, vazio e erro nas telas de listagem.
 
@@ -98,7 +98,7 @@ Os formulários validam no cliente com Zod (`src/lib/validation.ts`) antes de ch
 
 - `detail` em texto: exibido como está.
 - `detail` em lista (erros 422): as mensagens dos campos são unidas por vírgula.
-- `detail` em objeto com `message` (erros 429, limite de requisições): exibe o texto de `message`.
+- `detail` em objeto com `message` (formato antigo dos erros 429): exibe o texto de `message`, mantido por compatibilidade. Hoje o backend envia o 429 em texto.
 - Qualquer outro formato: usa a mensagem padrão da tela.
 
 Como a API já devolve as mensagens em português, o frontend não mantém tabelas de tradução.
@@ -217,6 +217,7 @@ PATCH  /api/v1/tasks/{id}
 DELETE /api/v1/tasks/{id}
 GET    /api/v1/organizations/{id}/memberships
 POST   /api/v1/organizations/{id}/memberships
+PATCH  /api/v1/memberships/{id}
 ```
 
 ## Deploy
@@ -241,12 +242,12 @@ Na Vercel, defina `VITE_API_URL` com a URL da API.
 
 - Os tokens ficam em `localStorage`, o que os expõe a um eventual XSS. Mover o refresh token para um cookie `HttpOnly` exigiria mudanças no backend.
 - As telas não escondem ações que o papel do usuário não permite. O backend bloqueia, e o erro aparece na tela.
-- A tela de membros lista e convida, mas ainda não altera papéis nem remove membros.
+- A tela de membros lista, convida e altera papéis, mas ainda não remove membros.
 - Não há paginação nas listagens da interface.
 
 ## Próximos passos
 
-- Alterar papel e remover membros na tela de membros.
+- Remover membros na tela de membros, com confirmação.
 - Esconder ou desabilitar ações conforme o papel do usuário.
 - Filtros por status, prioridade e data de entrega nas tarefas.
 - Paginação nas listagens.
@@ -261,3 +262,5 @@ Na Vercel, defina `VITE_API_URL` com a URL da API.
 - Renovação de sessão com fila de requisições concorrentes.
 - Mensagens da API traduzidas no backend, sem tradução duplicada no cliente.
 - Exibição da mensagem dos erros 429 (limite de requisições), cujo `detail` chega como objeto.
+- Alteração de papel de membros na tela de membros.
+- O backend passou a enviar o `detail` dos erros 429 em texto, com o cabeçalho `Retry-After`. O tratamento do formato em objeto continua por compatibilidade.
