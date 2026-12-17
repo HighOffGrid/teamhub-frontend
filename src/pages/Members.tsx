@@ -2,12 +2,32 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Users } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
-import { membershipService, type Membership } from "../api/memberships";
+import {
+  membershipService,
+  type Membership,
+  type MembershipRole,
+} from "../api/memberships";
 import { useApiData } from "../hooks/useApiData";
 import { getErrorMessage } from "../lib/errors";
 
+const ROLE_LABELS: Record<MembershipRole, string> = {
+  owner: "Proprietário",
+  admin: "Administrador",
+  member: "Membro",
+  viewer: "Leitor",
+};
+
+const INVITE_ROLES: MembershipRole[] = ["member", "admin", "viewer"];
+const CHANGEABLE_ROLES: MembershipRole[] = ["admin", "member", "viewer"];
+
+const isMembershipRole = (value: string): value is MembershipRole =>
+  value in ROLE_LABELS;
+
 const inputClass =
   "w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-700 focus:ring-1 focus:ring-teal-700";
+
+const selectClass =
+  "rounded-md border border-stone-300 bg-white px-2 py-1 text-sm outline-none focus:border-teal-700 focus:ring-1 focus:ring-teal-700 disabled:opacity-60";
 
 export default function Members() {
   const [searchParams] = useSearchParams();
@@ -24,8 +44,9 @@ export default function Members() {
   );
 
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState("member");
+  const [role, setRole] = useState<MembershipRole>("member");
   const [isSaving, setIsSaving] = useState(false);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -36,7 +57,7 @@ export default function Members() {
     try {
       await membershipService.add(organizationId, {
         user_email: email,
-        role: role as Membership["role"],
+        role,
       });
       setEmail("");
       setRole("member");
@@ -47,6 +68,25 @@ export default function Members() {
       );
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleRoleChange = async (
+    membershipId: string,
+    newRole: MembershipRole
+  ) => {
+    setErrorMsg(null);
+    setUpdatingId(membershipId);
+
+    try {
+      await membershipService.changeRole(membershipId, newRole);
+    } catch (error) {
+      setErrorMsg(
+        getErrorMessage(error, "Não foi possível alterar o papel do membro.")
+      );
+    } finally {
+      refetch();
+      setUpdatingId(null);
     }
   };
 
@@ -62,7 +102,10 @@ export default function Members() {
       </header>
 
       {displayError && (
-        <p className="mb-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p
+          role="alert"
+          className="mb-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
           {displayError}
         </p>
       )}
@@ -85,10 +128,14 @@ export default function Members() {
 
             <form onSubmit={handleSubmit} className="space-y-4 px-5 py-4">
               <div>
-                <label className="mb-1 block text-xs font-medium text-stone-600">
+                <label
+                  htmlFor="invite-email"
+                  className="mb-1 block text-xs font-medium text-stone-600"
+                >
                   E-mail
                 </label>
                 <input
+                  id="invite-email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   required
@@ -99,16 +146,27 @@ export default function Members() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-stone-600">
+                <label
+                  htmlFor="invite-role"
+                  className="mb-1 block text-xs font-medium text-stone-600"
+                >
                   Papel
                 </label>
                 <select
+                  id="invite-role"
                   value={role}
-                  onChange={(event) => setRole(event.target.value)}
+                  onChange={(event) => {
+                    if (isMembershipRole(event.target.value)) {
+                      setRole(event.target.value);
+                    }
+                  }}
                   className={inputClass}
                 >
-                  <option value="member">Membro</option>
-                  <option value="admin">Administrador</option>
+                  {INVITE_ROLES.map((option) => (
+                    <option key={option} value={option}>
+                      {ROLE_LABELS[option]}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -142,16 +200,39 @@ export default function Members() {
               <ul className="divide-y divide-stone-200">
                 {members.map((member) => (
                   <li key={member.id} className="px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-teal-50 text-teal-700">
-                        <Users size={18} strokeWidth={1.75} />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="font-medium">{member.user_email}</p>
-                        <p className="mt-0.5 text-sm text-stone-500">
-                          {member.role}
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-teal-50 text-teal-700">
+                          <Users size={18} strokeWidth={1.75} />
+                        </span>
+                        <p className="truncate font-medium">
+                          {member.user_email}
                         </p>
                       </div>
+
+                      {member.role === "owner" ? (
+                        <span className="shrink-0 text-sm text-stone-500">
+                          {ROLE_LABELS.owner}
+                        </span>
+                      ) : (
+                        <select
+                          value={member.role}
+                          disabled={updatingId === member.id}
+                          onChange={(event) => {
+                            if (isMembershipRole(event.target.value)) {
+                              handleRoleChange(member.id, event.target.value);
+                            }
+                          }}
+                          aria-label={`Papel de ${member.user_email}`}
+                          className={`${selectClass} shrink-0`}
+                        >
+                          {CHANGEABLE_ROLES.map((option) => (
+                            <option key={option} value={option}>
+                              {ROLE_LABELS[option]}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </div>
                   </li>
                 ))}
